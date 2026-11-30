@@ -4,6 +4,9 @@
   session-start  In an Avista git repo: is it tracked in the knowledge base, and is the handoff behind?
   post-bash      First SSH/scp/rsync to a <site>.tempurl.host in a session: is that site tracked?
 
+A session marked private (`kb private on`, the kb-private skill) gets nothing from either hook except
+one line at session start, after compaction or resume, reminding Claude that the session is private.
+
 Prints a hookSpecificOutput JSON with additionalContext, or nothing. Always exits 0: a broken
 hook must never get in the way of the developer's work.
 """
@@ -96,8 +99,18 @@ def setup_pending(kb) -> bool:
   return not (snooze and snooze >= time.strftime("%Y-%m-%d"))
 
 
+PRIVATE_LINE = ("This session is private: the user turned the knowledge base plugin off for it. Take no "
+                "further action for this plugin in this session: no setup prompt, no Track work picker, no handoff "
+                "update, no site notes, no reminders. Don't mention the knowledge base unless the user asks. A "
+                "read-only lookup the user explicitly asks for (kb-pickup) is fine. Writing to the knowledge base needs "
+                "the user to turn private off first (kb-private skill).")
+
+
 def session_start(data: dict) -> None:
   kb = load_kb()
+  if kb.is_private(data.get("session_id", "")):
+    emit("SessionStart", PRIVATE_LINE)
+    return
   if setup_pending(kb):
     emit("SessionStart",
          "The avista-kb plugin is installed but not set up on this machine. At the first natural pause, never "
@@ -168,17 +181,32 @@ def seen(session: str, key: str) -> bool:
   return False
 
 
+PRIVATE_CMD_RE = re.compile(r"""(?:\bkb|\$\{?KB\}?)["']?\s+private\s+(on|off)\b""")
+
+
 def post_bash(data: dict) -> None:
   if data.get("tool_name") != "Bash":
     return
   cmd = (data.get("tool_input") or {}).get("command") or ""
+  session = data.get("session_id", "")
+  kb = None
+  pm = PRIVATE_CMD_RE.search(cmd)
+  if pm and session:
+    # Fallback for Claude Code builds that don't export the session id to Bash: record it here.
+    kb = load_kb()
+    kb.set_private(session, pm.group(1) == "on")
+    return
+  if session:
+    kb = kb or load_kb()
+    if kb.is_private(session):
+      return
   m = HOST_RE.search(cmd)
   if not m:
     return
   host = m.group(1).lower()
-  if seen(data.get("session_id", ""), host):
+  if seen(session, host):
     return
-  kb = load_kb()
+  kb = kb or load_kb()
   kbdir = find_kb(kb)
   if kbdir is None:
     return

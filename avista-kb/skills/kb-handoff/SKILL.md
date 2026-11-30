@@ -48,6 +48,11 @@ Never block the developer's task on the KB.
 
 ## Step 0: what is this work, and is it tracked?
 
+**Private session first.** If the user made this session private (an `[avista-kb]` line says so, or
+`"$KB" private status` prints `private=on`), stop here: no picker, no session-end update, no site notes.
+If they explicitly ask to write to the knowledge base, follow the `kb-private` skill (ask to turn private
+off first). Check `"$KB" private status` before any write, since the hook line may predate the change.
+
 **Hook facts first.** The plugin's hooks put lines starting with `[avista-kb]` into your context: one at
 session start in an Avista repo, and one on the first SSH to each `<site>.tempurl.host`. They already
 did the lookup below. Trust them for "tracked or not" and skip straight to the timing rules. They are
@@ -140,6 +145,8 @@ different name. Then ask **one** `AskUserQuestion`:
 Then return to the developer's actual task. Tracking is a side job.
 
 ## Session end: quiet update
+
+Skip this entirely in a private session (`"$KB" private status` prints `private=on`).
 
 At the natural end of a session on tracked work (the developer stops for the day, the task is done, or
 they say "hand this off"), do Steps 2–7 with no question. Finish with one line:

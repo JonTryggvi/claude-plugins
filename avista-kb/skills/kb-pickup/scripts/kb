@@ -14,6 +14,8 @@ Usage:
   kb tracked DOMAIN|REPO …       features already tracking these sites or repos (owner/repo or a
                                  git remote URL), with status; no output = not tracked
   kb touch FILE                  set updated: to today on a knowledge base page
+  kb private [on|off|status]     mark this Claude session private: the plugin takes no further action
+                                 in it (session from $CLAUDE_CODE_SESSION_ID, or --session ID)
 
 Locating the knowledge base: $AVISTA_KB_DIR, then ~/.claude/avista-kb/config (path=…), then
 ~/Dropbox/dev/avista-knowledge-base and ~/dev/avista-knowledge-base. Exit 3 means not found.
@@ -27,6 +29,7 @@ import sys
 from pathlib import Path
 
 CONFIG = Path.home() / ".claude" / "avista-kb" / "config"
+PRIVATE_DIR = Path.home() / ".claude" / "avista-kb" / "private"
 FALLBACKS = [Path.home() / "Dropbox" / "dev" / "avista-knowledge-base", Path.home() / "dev" / "avista-knowledge-base"]
 TODAY = datetime.date.today().isoformat()
 STATUSES = ["draft", "active", "paused", "done", "retired"]
@@ -450,6 +453,49 @@ def cmd_touch(args: list) -> None:
   print(f"{p}: updated: {TODAY}")
 
 
+# --- private sessions ------------------------------------------------------
+
+def private_file(session: str) -> Path:
+  return PRIVATE_DIR / (re.sub(r"[^A-Za-z0-9_-]", "_", session) + ".txt")
+
+
+def is_private(session: str) -> bool:
+  return bool(session) and private_file(session).is_file()
+
+
+def set_private(session: str, on: bool) -> None:
+  """Mark or unmark a session. Markers older than 60 days are pruned: sessions don't live that long."""
+  PRIVATE_DIR.mkdir(parents=True, exist_ok=True)
+  cutoff = datetime.datetime.now().timestamp() - 60 * 86400
+  for f in PRIVATE_DIR.glob("*.txt"):
+    if f.stat().st_mtime < cutoff:
+      f.unlink(missing_ok=True)
+  f = private_file(session)
+  if on:
+    f.write_text(f"private since {datetime.datetime.now().isoformat(timespec='seconds')}\n")
+  else:
+    f.unlink(missing_ok=True)
+
+
+def cmd_private(args: list) -> None:
+  session = os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("CLAUDE_SESSION_ID") or ""
+  if "--session" in args:
+    i = args.index("--session")
+    session = args[i + 1] if i + 1 < len(args) else ""
+    args = args[:i] + args[i + 2:]
+  action = args[0] if args else "status"
+  if action not in ("on", "off", "status"):
+    die("usage: kb private [on|off|status] [--session ID]", 2)
+  if not session:
+    # No session id in the environment (older Claude Code). The post-bash hook sees this command
+    # with the session id in its payload and records it, so this is not an error.
+    print(f"PRIVATE_VIA_HOOK {action}: no session id here; the avista-kb hook records it from this command")
+    return
+  if action != "status":
+    set_private(session, action == "on")
+  print(f"private={'on' if is_private(session) else 'off'} session={session[:8]}")
+
+
 COMMANDS = {
   "where": cmd_where,
   "config": cmd_config,
@@ -462,6 +508,7 @@ COMMANDS = {
   "status": cmd_status,
   "tracked": cmd_tracked,
   "touch": cmd_touch,
+  "private": cmd_private,
 }
 
 if __name__ == "__main__":
