@@ -13,13 +13,14 @@ find online about ActiveCollab authentication describes the *cloud* flow, which 
 | `activecollab-log-time` | Log a time record against a task or project. |
 | `activecollab-suggest-time` | Measure hours from the git log and propose entries against candidate tasks, creating one when none exists. |
 | `activecollab-time-audit` | Read logged time back (task / project / person / company over a window) and compare it against git-measured hours. Read-only. |
+| `activecollab-audit` | **Start here for "what did I do and is it logged?"** — yesterday, last week or the billing period. Measures session time, git commits and client email together, and proposes records for the difference. |
 | `activecollab-project-map` | Persist the repo → project mapping: clone-group paths, project id, default task/job type, `private` flag, structured per-date **decisions**, and `also_logged_under`. Resolved once, not monthly. |
 | `activecollab-reconcile-period` | Month-end: measure a whole window against what is logged, per project **and per date**, from git commits **and** Claude Code session attention, and propose the difference one record per sitting. |
 | `activecollab-evidence-sweep` | Find billable work with no git trace — support email, meetings, phone fixes — via the Gmail/calendar connectors, and ask for the hours. |
 | `activecollab-invoice-preflight` | Per client before billing: logged, billable-not-yet-invoiced, dates with commits but no time — and what it could not verify. Read-only. |
 | `avista-activecollab-overview` | What's in the box and which skill to run. |
 
-The first six are the per-piece-of-work loop. The next four are the per-period loop, and they answer a
+The first six are the per-piece-of-work loop. The next five are the per-period loop, and they answer a
 different question: *"what did the whole of last month actually contain?"* rather than *"I just finished
 this feature"*. A period contains clone duplication, cherry-picked commits, dates already covered by an
 over-covering record, and whole categories of work that never touched git — reaching for

@@ -229,6 +229,57 @@ for pr in sorted(client_projects, key=lambda x: x.get('name') or ''):
         'unlogged_date_count': len(uncovered),
     })
 
+# Summaries that name another client or project. A time-record summary is printed on this
+# client's invoice, so "compared with rmk.is and ison.is" in it means someone has to clean it by
+# hand before the invoice goes out (2026-12-08). Only records not yet invoiced are checked:
+# those are the ones that can still be fixed.
+import re
+TLD = r'(?:is|com|net|org|io|dev|app|eu|co|uk|de|dk|no|se|fo|fr|es|nl)'
+DOMAIN_RE = re.compile(r'(?<![\w.@-])([a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.' + TLD + r')(?![\w-])', re.I)
+SUFFIX_RE = re.compile(r'\s+(ehf|hf|ohf|ses|sf|slf|bs|ltd|inc|llc|gmbh|as|aps|ab)\.?$', re.I)
+NOISE_RE  = re.compile(r'\b\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}\b|\bUTC\b|\bsessions?\b|\bcommits?\b'
+                       r'|\bborið saman við\b|\bcompared (?:to|with)\b', re.I)
+
+def stem(name):
+    return SUFFIX_RE.sub('', (name or '').strip()).strip()
+
+def domains(text):
+    return {m.group(1).lower() for m in DOMAIN_RE.finditer(text or '')}
+
+own_names = {stem(cname).lower()} | {(p.get('name') or '').lower() for p in client_projects}
+own_domains = set()
+for n in own_names: own_domains |= domains(n)
+own_stems = {d.split('.')[0] for d in own_domains} | {n for n in own_names if n}
+
+other_terms = set()
+for c in companies:
+    if c.get('id') == COMPANY or c.get('is_owner'): continue
+    s = stem(c.get('name'))
+    if len(s) >= 4: other_terms.add(s.lower())
+for p in projects:
+    if p.get('company_id') == COMPANY: continue
+    for d in domains(p.get('name')):
+        other_terms.add(d)
+        if len(d.split('.')[0]) >= 4: other_terms.add(d.split('.')[0])
+other_terms = {t for t in other_terms if t not in own_stems and t not in own_domains}
+
+def term_hit(term, text):
+    return re.search(r'(?<![\w])' + re.escape(term) + r'(?![\w])', text, re.I | re.U) is not None
+
+pname = {p['id']: p.get('name') for p in client_projects}
+summary_issues = []
+for x in recs:
+    if x.get('invoice_item_id'): continue
+    s = x.get('summary') or ''
+    if not s: continue
+    named = sorted({t for t in other_terms if term_hit(t, s)}
+                   | {d for d in domains(s) if d not in own_domains and d.split('.')[0] not in own_stems})
+    noise = sorted({m.group(0) for m in NOISE_RE.finditer(s)})
+    if named or noise:
+        summary_issues.append({'record_id': x.get('id'), 'date': rdate(x), 'project_id': x.get('project_id'),
+                               'project_name': pname.get(x.get('project_id')), 'user_name': x.get('user_name'),
+                               'summary': s, 'names_other_work': named, 'internal_notes': noise})
+
 tot_logged  = r2(sum(p['logged_hours'] for p in per_project))
 tot_uninv   = r2(sum(p['billable_uninvoiced_hours'] for p in per_project))
 tot_inv     = r2(sum(p['already_invoiced_hours'] for p in per_project))
@@ -273,6 +324,12 @@ for p in per_project:
     if p['tracking_enabled'] is False and p['logged_hours'] > 0:
         flags.append("%s (%s): time tracking is disabled but %.2fh is logged"
                      % (p['project_name'], p['project_id'], p['logged_hours']))
+for i in summary_issues:
+    what = []
+    if i['names_other_work']: what.append('names other work: ' + ', '.join(i['names_other_work']))
+    if i['internal_notes']:   what.append('internal notes: ' + ', '.join(i['internal_notes']))
+    flags.append("record %s (%s, %s): summary goes on this client's invoice and %s — \"%s\""
+                 % (i['record_id'], i['date'], i['project_name'], '; '.join(what), i['summary'][:140]))
 
 out = {
     'window': {'from': FROM, 'to': TO},
@@ -291,6 +348,7 @@ out = {
     'quiet_projects': [{'project_id': p['project_id'], 'project_name': p['project_name']}
                        for p in per_project if p['records'] == 0 and p['unlogged_date_count'] == 0],
     'flags': flags,
+    'summary_issues': summary_issues,
     'cannot_verify': cannot_verify,
     'basis': 'logged from /time-records over the window, filtered client-side to this company\'s projects '
              '(the endpoint ignores every filter but from/to). Invoice state read from invoice_item_id '

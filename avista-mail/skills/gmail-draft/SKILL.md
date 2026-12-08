@@ -23,6 +23,7 @@ Reading mail with the connector is fine — received links come back as they wer
 - "No links" is not a reason to use the connector. Gmail turns a bare domain such as `ison.is` or `www.example.com` into a link and wraps that too (measured 2026-11-11: a reply that only said "kominn inn á ison.is" went out with `ison.is` pointing at `google.com/url?q=http://ison.is`). Deciding per email gets this wrong, so don't decide: always use the script.
 - Use the connector only to read: find the thread, `get_thread`, get the message id to reply to.
 - **Draft, don't send.** The script has no send command. The user sends from Gmail.
+- **A client draft names that client's work only.** Before running the script, reread the body for another client's name, project, site or domain (an easy slip when the session worked on several sites) and take it out. `voice-write` has the full rule.
 - If the script isn't set up (`GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET` missing from `~/.claude/.env`), don't block on it: write the draft with the connector as usual, and when the draft contains links, list the real URLs under the draft link so the user can fix them in Gmail before sending. Mention Setup once, only if the user asks how to make it permanent.
 
 ## When the token expires (self-healing)

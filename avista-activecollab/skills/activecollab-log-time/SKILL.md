@@ -93,8 +93,25 @@ that person's name on a real timesheet — only with an explicit instruction, an
 | `user_id` | integer | **yes** | Whose timesheet this lands on. |
 | `job_type_id` | integer | **yes** | Step 2. |
 | `task_id` | integer | no | Attaches to a task; the record comes back as `parent_type: "Task"`. Omit for project-level. |
-| `summary` | string | no | Worth filling in — it is what shows on reports. |
+| `summary` | string | no | Worth filling in — it is what shows on reports **and on the client's invoice**. See below. |
 | `billable_status` | integer | no | See below. Defaults to billable when a task is attached, non-billable otherwise. |
+
+### The summary is an invoice line for this client, and nothing else
+
+A time-record summary is printed on the client's invoice, and so is the name of the task it hangs on. Write
+it as if the client reads it, because they do.
+
+- **Never name another client, project, site or domain.** No *"compared with rmk.is and ison.is"*, no
+  *"same fix as on X"*, no *"reused from the Y build"*. Not as a comparison, not as context, not in
+  brackets. If the work really did draw on another project, describe it without the name: *"checked
+  against earlier launches"*.
+- **No internal working notes.** Session times, UTC stamps, *"measured from commits"*, caps, sources and
+  evidence go in your report to the user, never into the record.
+- Describe the work done for this project, in terms the client recognises.
+
+Reread every summary for both before you ask for approval. Do not post one and leave it for whoever sends
+the invoice: today that person cleans these out by hand. `activecollab-invoice-preflight` flags any that
+slip through.
 
 ### `billable_status` has four values, not two
 
@@ -283,6 +300,7 @@ over delete-and-re-add.
 | Symptom | Cause |
 |---|---|
 | `character not in range`, then a stray record appears | Multibyte characters inline. Use a payload file. |
+| `not posted — the summary is printed on the client's invoice`, exit 67 | `post-and-verify.sh` found another domain or working notes in the summary. Rewrite it. Pass `--summary-ok` only after the user has read the flagged summary and confirmed it as written (for example, a third-party service such as google.com named on purpose). |
 | `character not in range` while reading | A response was captured in `$(...)`. Redirect to a file. |
 | `jq` returns null for `.id` | Response is wrapped — read `.single.id`. |
 | `.[]` fails on a time-records read | Those endpoints return an object — use `.time_records[]`. |

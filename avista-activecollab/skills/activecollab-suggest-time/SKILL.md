@@ -192,7 +192,8 @@ as a live brief. Say "record mode" explicitly when you hand off, so step 0 of th
 infer it.
 
 Suggest the task name from the commit subjects, not from the branch name — `fix/rounding-2` is not a task
-title. One task per coherent piece of work, even when it spans several sittings; the sittings become
+title. Commit subjects in a shared repo can name another site; drop that from the name (step 4's rule
+applies to it too). One task per coherent piece of work, even when it spans several sittings; the sittings become
 separate time records against the same task.
 
 ## Step 4 — Propose, with the basis stated
@@ -220,6 +221,23 @@ Then ask for confirmation, including whether it is billable and which job type.
 If the task already has hours on it, show them — `~/.claude/bin/ac GET /projects/<id>/tasks/<task-id>` carries
 `tracked_time` (a direct task fetch only; it is absent from the task list). Proposing 4.25h against a task
 that already holds 4h of the same work is how time gets double-logged.
+
+### The summary is an invoice line for this client, and nothing else
+
+A time-record summary is printed on the client's invoice, and so is the name of the task it hangs on. Write
+it as if the client reads it, because they do.
+
+- **Never name another client, project, site or domain.** No *"compared with rmk.is and ison.is"*, no
+  *"same fix as on X"*, no *"reused from the Y build"*. Not as a comparison, not as context, not in
+  brackets. If the work really did draw on another project, describe it without the name: *"checked
+  against earlier launches"*.
+- **No internal working notes.** Session times, UTC stamps, *"measured from commits"*, caps, sources and
+  evidence go in your report to the user, never into the record.
+- Describe the work done for this project, in terms the client recognises.
+
+Reread every summary for both before you ask for approval. Do not post one and leave it for whoever sends
+the invoice: today that person cleans these out by hand. `activecollab-invoice-preflight` flags any that
+slip through.
 
 ## Step 5 — Log it
 

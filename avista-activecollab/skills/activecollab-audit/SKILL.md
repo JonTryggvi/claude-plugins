@@ -168,10 +168,27 @@ Flag explicitly, every time:
 
 Trim every proposal to that date's **headroom** (day union minus already-logged). Never propose past what
 the day can support — on 2026-08-21 the fair share was 1.77h against 1.32h of headroom, and the honest
-record was 1.25h with the cap stated in its own summary.
+record was 1.25h, with the cap stated in the report to the user (not in the record's summary).
 
 One record per sitting, each under its own `record_date`. Round to 0.25h; anything below that floor is
 noise — drop it and record a decision rather than posting a three-minute record.
+
+### The summary is an invoice line for this client, and nothing else
+
+A time-record summary is printed on the client's invoice, and so is the name of the task it hangs on. Write
+it as if the client reads it, because they do.
+
+- **Never name another client, project, site or domain.** No *"compared with rmk.is and ison.is"*, no
+  *"same fix as on X"*, no *"reused from the Y build"*. Not as a comparison, not as context, not in
+  brackets. If the work really did draw on another project, describe it without the name: *"checked
+  against earlier launches"*.
+- **No internal working notes.** Session times, UTC stamps, *"measured from commits"*, caps, sources and
+  evidence go in your report to the user, never into the record.
+- Describe the work done for this project, in terms the client recognises.
+
+Reread every summary for both before you ask for approval. Do not post one and leave it for whoever sends
+the invoice: today that person cleans these out by hand. `activecollab-invoice-preflight` flags any that
+slip through.
 
 Post through `${CLAUDE_PLUGIN_ROOT}/skills/activecollab-log-time/scripts/post-and-verify.sh`, which pre-flights `budget_type` and
 diffs sent-vs-stored. Then **re-read the window from the API** and report before/after totals from what

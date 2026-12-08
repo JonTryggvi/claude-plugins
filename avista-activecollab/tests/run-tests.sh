@@ -391,6 +391,13 @@ if want post; then
   bash "$PV" --project 489 --payload "$WORK/rec.json" --post --quiet > "$WORK/post489.json" 2>/dev/null
   check "clean write verifies"            "$(jq -r '.verified' "$WORK/post489.json")" "true"
   check "payload reached the API once"    "$(grep -c . "$WORK/posted.jsonl")" "2"
+  echo '{"value":1,"record_date":"2026-08-25","user_id":6,"job_type_id":1,"billable_status":1,"summary":"Mat á stöðu, borið saman við reykvc.is. Sessions 12:52-13:50 UTC"}' > "$WORK/leak.json"
+  bash "$PV" --project 489 --payload "$WORK/leak.json" --post --quiet > "$WORK/leak.out" 2>/dev/null
+  check "refuses a summary naming another client's site" "$?" "67"
+  check "the refused record never reached the API" "$(grep -c . "$WORK/posted.jsonl")" "2"
+  echo '{"value":1,"record_date":"2026-08-25","user_id":6,"job_type_id":1,"billable_status":1,"summary":"Uppfærsla á fraktlausnir.is forsíðu"}' > "$WORK/own.json"
+  bash "$PV" --project 489 --payload "$WORK/own.json" --quiet > "$WORK/own.out" 2>/dev/null
+  check "the project's own domain is not flagged" "$(jq -r '.preflight.summary_flags|length' "$WORK/own.out")" "0"
   unset AC_POST_SPOOL
   echo
 fi
@@ -416,6 +423,15 @@ if want invoice; then
   checkc "names /invoices as unverifiable" "$(jq -r '.cannot_verify|join(" ")' "$WORK/ip.json")" "/invoices returns 404"
   checkc "flags hours on a not_billable project" "$(jq -r '.flags|join(" ")' "$WORK/ip.json")" "not_billable"
   checkc "names non-commit work as invisible"    "$(jq -r '.cannot_verify|join(" ")' "$WORK/ip.json")" "leaves a git trace"
+  bash "$SK/activecollab-invoice-preflight/scripts/invoice-preflight.sh" \
+    --from 2026-08-01 --to 2026-08-31 --company 202 --quiet > "$WORK/ip202.json" 2>/dev/null
+  check "flags a summary naming another client's site" \
+    "$(jq -r '[.summary_issues[]|select(.record_id==16210 and (.names_other_work|index("reykvc.is")))]|length' "$WORK/ip202.json")" "1"
+  check "flags session times in a summary" \
+    "$(jq -r '[.summary_issues[]|select(.record_id==16210 and (.internal_notes|index("UTC")))]|length' "$WORK/ip202.json")" "1"
+  check "leaves clean summaries and invoiced records alone" "$(jq -r '.summary_issues|length' "$WORK/ip202.json")" "1"
+  check "the client's own domain is not a leak" \
+    "$(jq -r '[.summary_issues[].names_other_work[]|select(test("fraktlausnir";"i"))]|length' "$WORK/ip202.json")" "0"
   echo
 fi
 

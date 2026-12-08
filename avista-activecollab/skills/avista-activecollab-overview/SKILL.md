@@ -64,6 +64,19 @@ Run them in this order at month-end, because each one narrows what the next has 
 5. **`invoice-preflight`** — per client, confirms there is nothing left and says what it could not check.
 
 
+## Summaries and task names are invoice lines
+
+Every time-record summary, and the name of the task it hangs on, is printed on the client's invoice. Every
+skill that writes one follows the same rule:
+
+1. Never name another client, project, site or domain, not even as a comparison (*"compared with rmk.is
+   and ison.is"* went out on 2026-11-06 and had to be cleaned by hand before invoicing).
+2. No internal working notes: session times, UTC stamps, measurement basis, caps, sources. Those go in the
+   report to the user.
+3. Describe the work done for this project, in terms the client recognises.
+
+`invoice-preflight` flags summaries that break 1 or 2 on records not yet invoiced.
+
 ## A task is either a brief or a record
 
 The single most useful distinction in this plugin, and the thing `create-task` settles before it writes

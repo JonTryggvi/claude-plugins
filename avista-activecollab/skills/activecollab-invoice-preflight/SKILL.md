@@ -72,6 +72,12 @@ Then the flags, each of which has cost someone money before:
   `billable_status: 0`. Real work, structurally unbillable. If the client is meant to be billed for it, the
   project setting is the thing to fix, and that is a conversation, not an edit.
 - **Time logged on a project with tracking disabled.** Usually means the work belongs somewhere else.
+- **A summary that names other work, or carries working notes.** Summaries are printed on this client's
+  invoice. The check scans records not yet invoiced for another company's name, a domain from another
+  client's project, any domain that is not this client's, and session times, `UTC`, *"sessions"*,
+  *"commits"* or *"borið saman við"*. Details are in `.summary_issues[]`. It is a pattern match, so read
+  each one; for a real hit, give the user a rewritten summary and let `activecollab-log-time` correct the
+  record on approval. This skill still writes nothing.
 
 ## Step 3 — Say what could not be verified, out loud
 

@@ -22,6 +22,7 @@ Never read, copy or send the profile anywhere else. It's personal and stays on t
 
 ## 2. Write the draft
 
+- **One client per email. Never mention another client, their project, site or domain**: no *"same as we did for rmk.is"*, no *"compared with the ison.is launch"*, not as an example, a comparison or reassurance, and not in a placeholder or a pasted log line. A client email is forwarded, filed and quoted back, and what we do for other clients is theirs, not this reader's. The session often holds context from other projects; leave all of it out. If a comparison really helps, make it anonymous (*"on earlier launches"*), and if you think a name matters, put that to the user in one line under the draft, never in the body.
 - **Facts come from the thread, the codebase or the user.** Never invent order numbers, times, amounts, names or decisions. Leave a placeholder like `[?]` and list the gaps in one line under the draft.
 - **Match the thread's language**, and use the profile's rules for that language.
 - **Pick the shape before the words.** Use the profile's length and register section to decide whether this is a one-liner, a short fix report or a structured explanation. When unsure, choose the shorter.
@@ -30,7 +31,7 @@ Never read, copy or send the profile anywhere else. It's personal and stays on t
 - **Rewriting the user's own text:** keep their structure and wording where it already works, and change only what the profile's "Polish: fix vs keep" section calls for.
 - **Plain text body.** No markdown bold or headings in an email. Plain section labels, `-` bullets and numbered points are fine. Leave the title and phone number to their mail signature.
 
-Before handing it over, check: Is the first sentence the answer? Could it be half as long? Does every action have an owner? Is the next step clear? Does it sound like the examples in the profile?
+Before handing it over, check: Does it name any client, project, site or domain other than this reader's? Is the first sentence the answer? Could it be half as long? Does every action have an owner? Is the next step clear? Does it sound like the examples in the profile?
 
 ## 3. Deliver it
 

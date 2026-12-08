@@ -104,6 +104,21 @@
    "summary": "A COLLEAGUE's hours — must not be attributed to user 6",
    "parent_type": "Project",
    "parent_id": 489
+  },
+  {
+   "id": 16210,
+   "project_id": 489,
+   "record_date": 1786752000,
+   "value": 0.75,
+   "user_id": 7,
+   "user_name": "Davíð",
+   "job_type_id": 1,
+   "billable_status": 1,
+   "invoice_item_id": 0,
+   "is_trashed": false,
+   "summary": "Mat á stöðu fyrir gangsetningu, borið saman við reykvc.is gangsetninguna. Sessions 12:52-13:50 UTC",
+   "parent_type": "Project",
+   "parent_id": 489
   }
  ],
  "related": {

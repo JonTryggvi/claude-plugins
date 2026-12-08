@@ -425,6 +425,27 @@ Reconciliation 2026-07-01 .. 2026-07-31 — Jón Tryggvi Unnarsson (6)
 Post these 6 records? (nothing has been written yet)
 ```
 
+### The summary is an invoice line for this client, and nothing else
+
+A time-record summary is printed on the client's invoice, and so is the name of the task it hangs on. Write
+it as if the client reads it, because they do.
+
+- **Never name another client, project, site or domain.** No *"compared with rmk.is and ison.is"*, no
+  *"same fix as on X"*, no *"reused from the Y build"*. Not as a comparison, not as context, not in
+  brackets. If the work really did draw on another project, describe it without the name: *"checked
+  against earlier launches"*.
+- **No internal working notes.** Session times, UTC stamps, *"measured from commits"*, caps, sources and
+  evidence go in your report to the user, never into the record.
+- Describe the work done for this project, in terms the client recognises.
+
+Reread every summary for both before you ask for approval. Do not post one and leave it for whoever sends
+the invoice: today that person cleans these out by hand. `activecollab-invoice-preflight` flags any that
+slip through.
+
+`suggested_summary` is the first three commit subjects joined together. It is a starting point, not a
+summary: in a repo shared across sites the subjects often name another client's site, and they are written
+for developers. Rewrite every one before it goes into the approval list.
+
 **Nothing is written before that answer.** Time records feed invoicing, and this skill proposes numbers it
 derived rather than numbers the user stated — which is exactly why the human has to see each one.
 

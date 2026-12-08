@@ -39,14 +39,16 @@ set -uo pipefail
 export LC_ALL="${LC_ALL:-en_US.UTF-8}"
 
 AC="${AC_BIN:-$HOME/.claude/bin/ac}"
-PROJECT=""; PAYLOAD=""; MAP="${AC_PROJECT_MAP:-$HOME/.claude/activecollab-project-map.json}"; DO_POST=0; QUIET=0
+PROJECT=""; PAYLOAD=""; MAP="${AC_PROJECT_MAP:-$HOME/.claude/activecollab-project-map.json}"; DO_POST=0; QUIET=0; SUMMARY_OK=0
 
 usage() {
   cat >&2 <<'EOT'
-usage: post-and-verify.sh --project ID --payload FILE [--map FILE] [--post] [--quiet]
+usage: post-and-verify.sh --project ID --payload FILE [--map FILE] [--post] [--summary-ok] [--quiet]
 
   (default)  pre-flight only: reports what the platform will override. Writes nothing.
   --post     actually create the record, then re-read it and diff sent vs stored.
+  --summary-ok  post even though the summary check flagged something. Only after the
+             user has read the flagged summary and confirmed it is fine as written.
 
 The payload is a file, never an inline argument: summaries are full of Icelandic
 characters and a mangled inline call can still reach the API and write a partial
@@ -62,6 +64,7 @@ while [ $# -gt 0 ]; do
     --map)     MAP="${2:-}"; shift 2 ;;
     --post)    DO_POST=1; shift ;;
     --quiet)   QUIET=1; shift ;;
+    --summary-ok) SUMMARY_OK=1; shift ;;
     -h|--help) usage ;;
     *) echo "post-and-verify.sh: unknown argument '$1'" >&2; usage ;;
   esac
@@ -101,7 +104,29 @@ if [ "$BT_SRC" = "project-map cache" ]; then
   fi
 fi
 
-jq -n --slurpfile pl "$PAYLOAD" --arg bt "$BT" --arg src "$BT_SRC" \
+# The summary is printed on the client's invoice. Flag any domain that is not this
+# project's (another client's site, e.g. "compared with rmk.is and ison.is") and
+# internal working notes (session times, UTC). On --post a flag refuses the write
+# unless --summary-ok says the user has read it.
+python3 - "$PAYLOAD" "$PNAME" > "$TMP/sumflags.json" <<'PY2' || echo '[]' > "$TMP/sumflags.json"
+import io, json, re, sys
+p = json.load(io.open(sys.argv[1], encoding='utf-8'))
+s, pname = (p.get('summary') or ''), (sys.argv[2] or '').lower()
+TLD = r'(?:is|com|net|org|io|dev|app|eu|co|uk|de|dk|no|se|fo|fr|es|nl)'
+dom = re.compile(r'(?<![\w.@-])([a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.' + TLD + r')(?![\w-])', re.I)
+own = {m.group(1).lower() for m in dom.finditer(pname)}
+own_words = set(re.findall(r'\w+', pname, re.U)) | {d.split('.')[0] for d in own}
+out = ["names %s, which is not this project's domain — never name another client or site in a summary" % d
+       for d in sorted({m.group(1).lower() for m in dom.finditer(s)})
+       if d not in own and d.split('.')[0] not in own_words]
+noise = sorted({m.group(0) for m in re.finditer(
+    r'\b\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}\b|\bUTC\b|\bsessions?\b|\bborið saman við\b|\bcompared (?:to|with)\b', s, re.I)})
+if noise:
+    out.append("carries working notes (%s) — those go in the report to the user, not on the invoice" % ', '.join(noise))
+sys.stdout.write(json.dumps(out, ensure_ascii=False))
+PY2
+
+jq -n --slurpfile pl "$PAYLOAD" --arg bt "$BT" --arg src "$BT_SRC" --slurpfile sf "$TMP/sumflags.json" \
       --arg pid "$PROJECT" --arg pname "$PNAME" --argjson post "$DO_POST" '
   ($pl[0]) as $p
   | ($p.billable_status // null) as $bs
@@ -115,7 +140,9 @@ jq -n --slurpfile pl "$PAYLOAD" --arg bt "$BT" --arg src "$BT_SRC" \
         will_coerce_billable: (($bt == "not_billable") and ($bs != null) and ($bs != 0)),
         billable_status_unknown: ($bs == null),
         budget_type_unknown: ($bt == ""),
+        summary_flags: $sf[0],
         notes: ([]
+          + ($sf[0] | map("summary " + .))
           + (if ($bt == "not_billable") and ($bs != null) and ($bs != 0)
              then ["project \($pid)\(if $pname != "" then " " + $pname else "" end) is budget_type=not_billable: billable_status \($bs) WILL be stored as 0. The record still lands, the hours are still tracked, but it will not reach an invoice. Say this before posting, not after."]
              else [] end)
@@ -140,6 +167,16 @@ if [ "$DO_POST" != "1" ]; then
     echo "  nothing was written — re-run with --post once the user has approved"
   } >&2
   exit 0
+fi
+
+if [ "$SUMMARY_OK" != "1" ] && [ "$(jq -r '.preflight.summary_flags | length' < "$TMP/pre.json")" != "0" ]; then
+  cat "$TMP/pre.json"
+  {
+    echo "post-and-verify.sh: not posted — the summary is printed on the client's invoice and:"
+    jq -r '.preflight.summary_flags[] | "  ! \(.)"' < "$TMP/pre.json"
+    echo "  Rewrite the summary, or re-run with --summary-ok once the user has confirmed it as written."
+  } >&2
+  exit 67
 fi
 
 # --- write ------------------------------------------------------------------

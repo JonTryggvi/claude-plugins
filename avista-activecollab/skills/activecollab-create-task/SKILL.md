@@ -196,6 +196,10 @@ Fixed the rounding drift in checkout totals — `src/cart.php` now sums in integ
 aurar instead of floats. Regression test added in `tests/CartTest.php`.
 ```
 
+The task name and this description reach the client's invoice next to the hours. **Never name another
+client, project, site or domain in either**, not even as a comparison (*"same as on rmk.is"*), and keep
+session times and other working notes out. Describe the work done for this project, nothing else.
+
 That is the whole description. No numbered steps, no "do NOT refactor", no reproduction command — those
 are instructions for someone who still has the work ahead of them.
 
