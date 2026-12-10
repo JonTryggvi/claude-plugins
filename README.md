@@ -20,6 +20,7 @@ Source code for the Claude plugins Avista distributes through its organization m
 | [`avista-wp-algolia-chunker/`](avista-wp-algolia-chunker/) | Keep WordPress + Algolia records under the 100KB limit by chunking long text through wp-search-with-algolia's `content` path, or a standalone word-boundary chunker for custom attributes. |
 | [`avista-design-systems/`](avista-design-systems/) | Brand documents and client reports in the org's Claude Design design systems, rendered to a print-ready PDF with the system's real tokens, logo and web fonts. |
 | [`avista-repo-audit/`](avista-repo-audit/) | Read-only security audit of an untrusted external repo before anyone clones, installs or runs it — prompt injection, install hooks, supply-chain payloads, exfiltration and persistence. |
+| [`avista-hub-ops/`](avista-hub-ops/) | Triage avistaconnect ERP alerts from Slack, diagnose and safely re-push orders that never reached DK+, Business Central or Uniconta, and read a client's ERP through the hub. Client specifics stay in a private per-machine reference. |
 | [`avista-chess/`](avista-chess/) | Import chess.com and lichess games, analyze them with Stockfish, and run a local coaching dashboard. |
 
 ## Working in this repo

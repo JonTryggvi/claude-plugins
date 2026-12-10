@@ -1,0 +1,11 @@
+{
+  "name": "avista-hub-ops",
+  "version": "0.1.0",
+  "description": "Operate the avistaconnect ERP hub from Claude Code: triage its Slack alerts, find out why a WooCommerce order never reached DK+, Business Central or Uniconta and fix it without a duplicate document or a customer email, and read a client's ERP through the hub. A standard-library script runs PHP on the production hub and on client sites over SSH from stdin, so nothing is written to their disks; it reads order sync meta and webhook deliveries (HPOS-safe, works without WP-CLI), checks whether the ERP holds an order anyway (DK+ by invoice reference, BC by external document number with either field spelling, Uniconta by order number), greps the hub's error log, and calls the hub's own read routes as the client from an allow-list that refuses writes, secret-printing routes and metered registry lookups. The client's credentials are read and used on the server and never printed. The one write, a single synchronous webhook re-delivery, refuses orders the ERP already numbered, blocks wp_mail for its process and needs an explicit --yes. Client specifics live in a private per-machine reference, never in this repo.",
+  "author": {
+    "name": "Avista",
+    "url": "https://avista.is"
+  },
+  "homepage": "https://avista.is",
+  "keywords": ["avistaconnect", "erp", "dk-plus", "business-central", "uniconta", "woocommerce", "webhooks", "slack", "alerts", "avista"]
+}
