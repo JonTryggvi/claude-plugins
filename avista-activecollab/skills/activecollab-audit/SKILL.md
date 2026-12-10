@@ -161,6 +161,12 @@ Flag explicitly, every time:
   before approval, not after.
 - dates where **logged already exceeds measured**, and say which of the two it is: normal non-commit work
   (the common case), or a record over-covering a neighbouring date (the duplication).
+- **records at the 0.25h minimum whose project-day measured under 7.5 minutes.** List them with the
+  project's other records that week, and propose folding: keep one record with the summed time and trash
+  the rest. Those are the over-log, not the work.
+- **summaries with clock times or "sessions" in them** among records already logged. `post-and-verify.sh`
+  refuses them for new records (since 2026-12-08), but older ones still print on the invoice. Offer the
+  rewrite; `activecollab-invoice-preflight` lists them too.
 - decisions applied, each with its reason and decided-date. A run shaped by an invisible rule cannot be
   checked.
 
@@ -170,8 +176,26 @@ Trim every proposal to that date's **headroom** (day union minus already-logged)
 the day can support — on 2026-08-21 the fair share was 1.77h against 1.32h of headroom, and the honest
 record was 1.25h, with the cap stated in the report to the user (not in the record's summary).
 
-One record per sitting, each under its own `record_date`. Round to 0.25h; anything below that floor is
-noise — drop it and record a decision rather than posting a three-minute record.
+Build the proposals with `fold-touches.py`, never by rounding each project-day on its own:
+
+```bash
+python3 -I "${CLAUDE_SKILL_DIR}/scripts/fold-touches.py" --from … --to …
+```
+
+It reads `attention-split.sh` day by day and works per project per ISO week:
+
+- a day with at least 7.5 minutes is a sitting and gets its own record under its own `record_date`;
+- a shorter day is a **touch**, added to the same project's nearest sitting that week before rounding;
+- a week of touches with no sitting becomes one record on the last touch day, or is dropped if the
+  touches add up to under 7.5 minutes (record a `never_propose` decision for each);
+- values round to the **nearest** 0.25h with 0.25h as the least. Never round up.
+
+Rounding every touch up to 0.25h on its own is how a period ran 4.2h over on 2026-12-08: 34
+project-days sat at exactly 0.25h, 20 of them with under 6 minutes measured. Run over the same window,
+`fold-touches.py` proposes 74.75h against 75.54h measured, where 78.0h had been logged.
+
+Show the user which touches were folded into which record and which were dropped. Then trim to headroom
+as above.
 
 ### The summary is an invoice line for this client, and nothing else
 
@@ -215,5 +239,6 @@ An audit that settles ten questions and writes none of them down has settled not
 - Resolve a period start by arithmetic when a prior period run exists, or from a day/week run.
 - Judge an email thread from `search_threads` output.
 - Propose a date past its headroom, or one whose records were deliberately trashed, without saying so.
+- Round a touch up to 0.25h as a record of its own. Fold it into the week's sitting first.
 - Post anything before the user has seen every record — including "just the obvious ones".
 - Hardcode a user id, or assume the map and run log are shared.
