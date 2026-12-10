@@ -22,6 +22,7 @@ Present this overview, then point the person at the right skill.
 | `setup-site-access` | SSH access to WPMU DEV client sites — the 1Password SSH agent that serves the keys, per-site `Host` blocks, and a read-only reachability check. | **Before the first production task** on a machine that has never reached that site. Also the fix for `Permission denied (publickey)`. |
 | `local-wp` | A script that runs `wp`, `php`, `mysql` and DB dumps against any Local site with that site's own PHP build, socket and Mailpit, read from Local's files. Picks the site from the current folder or `--site`. | **Every day, once Local is set up.** Any wp-cli or DB work on a `.test` site. Replaces the `RUN=…; PHPBIN=…` recipe that project memories kept copying. |
 | `plugin-bed-test` | Runs a plugin's `tests/*.php` suites on the avistaplugindev bed (plain PHP, then `wp eval-file` for the WordPress ones), with a DB dump first and a report of anything the run changed on the bed. Refuses avistacommerce. | **Before a release**, or whenever someone says "run the tests". CI skips the suites that need WordPress. |
+| `wp-pull-production` | Refreshes a Local site from production over SSH: Local backup, lean dump (bulk tables as schema only), import, search-replace, then makes the copy safe (importers, caches, SMTP off; online gateways off; webhooks paused; scheduled actions canceled; media from production). Optional plugin/theme sync that leaves git checkouts alone. Refuses test beds. | "Pull production to local", "refresh local from live". |
 
 ## Recommended order
 
