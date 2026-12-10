@@ -1,7 +1,7 @@
 {
   "name": "avista-wp-releases",
   "version": "0.8.2",
-  "description": "Avista's WordPress release pipeline for plugins and themes — scaffold GitHub Releases + plugin-update-checker (PUC v5) auto-updates into a project, and ship new versions through that pipeline. Machine onboarding (Homebrew, shell config, SSH keys, gh multi-account auth) moved to the avista-dev-machine plugin.",
+  "description": "Avista's WordPress release pipeline for plugins and themes — scaffold GitHub Releases + plugin-update-checker (PUC v5) auto-updates into a project, ship new versions through that pipeline, and install released versions on named client sites with backups, dependency order and per-site checks. Machine onboarding (Homebrew, shell config, SSH keys, gh multi-account auth) moved to the avista-dev-machine plugin.",
   "author": {
     "name": "Avista",
     "url": "https://avista.is"

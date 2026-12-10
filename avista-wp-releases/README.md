@@ -8,6 +8,7 @@ Avista's WordPress release pipeline for plugins *and* themes, packaged as a Clau
 | `setup-theme-autoupdate` | Same pipeline for a WordPress theme. Different version source (`style.css`), different PUC arguments (`get_stylesheet_directory()`), different release zip naming (`<theme-slug>.zip`), no brand-icon injection. |
 | `release-plugin` | Ships a new version of a plugin that already has the pipeline wired up. It bumps the header version and commits, then creates the release as a pre-release. It marks the release Latest only after the attached `<plugin>-v<VER>.zip` passes the regex, sha256 and contents checks. Also cuts `-beta.N` pre-releases for staging. |
 | `release-theme` | Ships a new version of a theme, with the same pre-release-first flow and beta mode. Bumps `style.css` and verifies `<theme-slug>.zip`. |
+| `deploy-release` | Installs released plugins or themes on named sites over SSH, in dependency order, with backups, maintenance mode that always comes back off, cache purges, per-site checks and a rollback. Refuses a beta on production, a downgrade, and a site whose files drifted from their release. |
 
 Plus an `avista-wp-releases-overview` skill — run `/avista-wp-releases-overview` (or just ask "what does this plugin do?") to print this summary, the recommended order, and prerequisites in-session.
 

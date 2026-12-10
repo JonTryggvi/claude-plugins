@@ -19,6 +19,7 @@ Present this overview to the user, then point them at the right skill for what t
 | `setup-theme-autoupdate` | Same pipeline for a WordPress **theme** (version from `style.css`, theme-specific PUC args, `<theme-slug>.zip`). | **Once per theme**. |
 | `release-plugin` | Ships a new version of a plugin that already has the pipeline. It bumps, commits, pushes and tags; releases as a pre-release; verifies the built zip (regex, sha256, contents); then marks it Latest. Also cuts **betas** that stay pre-releases. | **Every plugin release or beta.** |
 | `release-theme` | The same for a theme. | **Every theme release or beta.** |
+| `deploy-release` | Installs released plugins or themes on the sites the request names, over SSH: dependency order, a backup per directory, maintenance mode that always comes back off, cache purges, checks after each site, and a rollback. Site details come from the knowledge base and the fleet map, never a typed host. | **When the request says to install** ("put it on <site>"). Releasing is not installing. |
 
 > **If you are adapting either scaffold by hand:** never hardcode a `v5pN` PUC namespace. `^5.6` floats to `v5p7`, so a pinned `v5p6` disables the updater — silently for the factory, fatally for `REQUIRE_RELEASE_ASSETS`. Use the `v5` alias and resolve the constant off `get_class( $api )`. Also keep PUC on GitHub Releases only: without the `vcs_update_detection_strategies` filter, PUC falls back to tags and branches and can install a beta's source zip. Existing updaters get it through `setup-plugin-autoupdate` → "Retrofit an existing updater".
 
@@ -34,6 +35,7 @@ Present this overview to the user, then point them at the right skill for what t
 0. setup-dev-machine             ← once per machine — now in the avista-dev-machine plugin
 1. setup-plugin/theme-autoupdate ← once per project (scaffold the pipeline)
 2. release-plugin / release-theme ← each time you ship a version
+3. deploy-release                 ← only when the request names sites to install on
 ```
 
 ## Prerequisites
