@@ -12,6 +12,7 @@ code the way the rest of the team does.
 | `setup-agent-toolkit` | Claude Code on PATH, the Avista marketplace + plugins, the shared `~/.claude/CLAUDE.md` house rules, the `~/.claude/.env` token store, and the Figma MCP choice. |
 | `setup-wp-toolchain` | PHP 8 + WordPress-required extensions, Composer, PHPUnit, wp-cli, Node via nvm, Local by Flywheel / Docker + mkcert, and the `weasyprint`+`poppler` render pair. **By role.** |
 | `local-wp` | Run `wp`, `php`, `mysql` and DB dumps against a Local site with its own PHP build, socket and Mailpit — no hand-built env block. |
+| `plugin-bed-test` | Run a plugin's `tests/*.php` suites on the avistaplugindev bed, WordPress suites through `wp eval-file`, and report anything the run changed on the bed. Never avistacommerce. |
 | `setup-site-access` | SSH to WPMU DEV client sites — the 1Password SSH agent, per-site `Host` blocks, read-only reachability check. **By role.** |
 | `avista-dev-machine-overview` | Self-describing entry point — `/avista-dev-machine-overview`. |
 

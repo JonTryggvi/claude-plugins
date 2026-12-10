@@ -21,6 +21,7 @@ Present this overview, then point the person at the right skill.
 | `setup-wp-toolchain` | PHP 8 + the extensions WordPress needs, Composer, PHPUnit, wp-cli, Node via nvm, Local by Flywheel / Docker + mkcert for local sites, and the `weasyprint`+`poppler` pair `brand-doc` renders through. | **By role, not by default.** Someone who only works on production over SSH needs none of it. |
 | `setup-site-access` | SSH access to WPMU DEV client sites — the 1Password SSH agent that serves the keys, per-site `Host` blocks, and a read-only reachability check. | **Before the first production task** on a machine that has never reached that site. Also the fix for `Permission denied (publickey)`. |
 | `local-wp` | A script that runs `wp`, `php`, `mysql` and DB dumps against any Local site with that site's own PHP build, socket and Mailpit, read from Local's files. Picks the site from the current folder or `--site`. | **Every day, once Local is set up.** Any wp-cli or DB work on a `.test` site. Replaces the `RUN=…; PHPBIN=…` recipe that project memories kept copying. |
+| `plugin-bed-test` | Runs a plugin's `tests/*.php` suites on the avistaplugindev bed (plain PHP, then `wp eval-file` for the WordPress ones), with a DB dump first and a report of anything the run changed on the bed. Refuses avistacommerce. | **Before a release**, or whenever someone says "run the tests". CI skips the suites that need WordPress. |
 
 ## Recommended order
 
