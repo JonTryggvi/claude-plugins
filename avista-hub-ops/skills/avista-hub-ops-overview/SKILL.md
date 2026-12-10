@@ -1,6 +1,6 @@
 ---
 name: avista-hub-ops-overview
-description: Overview of the avista-hub-ops plugin — what its three skills do, the bundled hubops script, the private reference file it needs, and its safety rules. Use when the user asks "what does avista-hub-ops do", "how do I triage ERP alerts", "what's in this plugin", or right after installing it.
+description: Overview of the avista-hub-ops plugin — what its three skills do, the bundled hubops script, the private client reference it reads from the knowledge base, and its safety rules. Use when the user asks "what does avista-hub-ops do", "how do I triage ERP alerts", "what's in this plugin", or right after installing it.
 ---
 
 # avista-hub-ops — overview
@@ -25,7 +25,11 @@ All three use `scripts/hubops.py`. Run `python3 -I scripts/hubops.py --help` for
 ## Prerequisites
 
 - SSH to the hub (`ssh avistaconnect.com` must work: a Host block in `~/.ssh/config`) and to the client sites. `avista-dev-machine:setup-site-access` sets these up.
-- **The private reference** `~/.claude/avista-hub/reference.md`. It holds client specifics: hub post ids, site hosts, ERP per client, header names, the alert channel id, the catalogue of recurring causes and the open questions. It stays out of this repo because the marketplace mirror is public. Copy it from a colleague's machine, or rebuild it from the knowledge base. Never commit it.
+- **The private client reference**, `features/avistaconnect/hub-ops-reference.md` in the Avista knowledge base. It holds client specifics: hub post ids, site hosts, ERP per client, header names, the alert channel id, the catalogue of recurring causes and the open questions. It stays out of this repo because the marketplace mirror is public. Never commit it. `python3 -I scripts/hubops.py reference` prints its path, so there is nothing to copy or link:
+  1. It finds the knowledge base clone like `kb where`: `$AVISTA_KB_DIR`, then `path=` in `~/.claude/avista-kb/config`, then `~/Dropbox/dev/avista-knowledge-base`, then `~/dev/avista-knowledge-base`.
+  2. It runs a quiet `git pull --ff-only` there first. A failed pull isn't fatal: it notes that the copy may be stale.
+  3. It falls back to `~/.claude/avista-hub/reference.md` only when no clone is found.
+  4. When neither exists, run the avista-kb `kb-setup` skill.
 - The Slack connector, for `alert-triage`.
 
 ## Safety rules

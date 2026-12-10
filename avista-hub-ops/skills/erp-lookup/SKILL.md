@@ -14,7 +14,7 @@ python3 -I "$H" get <client_key> <route> [name=value ...]
 python3 -I "$H" lookup <client_key> <order-id>            # is this web order in the ERP?
 ```
 
-Client specifics (which ERP each client uses, custom BC namespaces, field names, quirks) are in the private reference `~/.claude/avista-hub/reference.md`, section "Read-only query recipes". Read it first for that client.
+Client specifics (which ERP each client uses, custom BC namespaces, field names, quirks) are in the private client reference, section "Read-only query recipes". Read it first for that client. Run `python3 -I "$H" reference` and read the file it prints (the private client reference in the knowledge base; see the overview skill for how it is found). If it prints a NOTE, pass it on. If it fails, tell the user to run the avista-kb `kb-setup` skill. Don't copy the reference from a colleague or rebuild it from memory files.
 
 ## Common reads
 

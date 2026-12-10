@@ -9,7 +9,7 @@ The hub posts ERP failures and health-monitor findings to one Slack channel. Ses
 
 ## 1. Read the reference, then the channel
 
-- Read `~/.claude/avista-hub/reference.md`: its "Slack alerts" section (channel id, message shapes, error classes) and its per-client table. The file is private because this plugin's repo is mirrored publicly. If it's missing, ask the user for the channel id once and suggest they restore the file.
+- Read the private client reference: its "Slack alerts" section (channel id, message shapes, error classes) and its per-client table. Set `H="<this skill's base directory>/../../scripts/hubops.py"`. Run `python3 -I "$H" reference` and read the file it prints (the private client reference in the knowledge base; see the overview skill for how it is found). If it prints a NOTE, pass it on. If it fails, tell the user to run the avista-kb `kb-setup` skill. Don't copy the reference from a colleague or rebuild it from memory files.
 - Read the channel with the Slack connector's read-channel tool and that **channel id**. Go back to the alert the user mentioned, or 48 hours when they didn't say. If the user pasted the alert, start from the paste and read the channel only for context.
 
 ## 2. Parse each alert

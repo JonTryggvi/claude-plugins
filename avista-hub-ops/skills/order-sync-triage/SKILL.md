@@ -9,7 +9,7 @@ The flow is: a WooCommerce webhook on the client site POSTs the order to the avi
 
 ## Before you start
 
-- **Client specifics** (hub post ids, site SSH hosts, which ERP, the client's quirks, the catalogue of recurring causes) are in the private reference `~/.claude/avista-hub/reference.md`. Read its per-client table and its "Recurring causes" section. It is private because this plugin's repo is mirrored publicly. If the file is missing, ask the user where their copy is. Don't rebuild it from memory files.
+- **Client specifics** (hub post ids, site SSH hosts, which ERP, the client's quirks, the catalogue of recurring causes) are in the private client reference. Read its per-client table and its "Recurring causes" section. Run `python3 -I "$H" reference` and read the file it prints (the private client reference in the knowledge base; see the overview skill for how it is found). If it prints a NOTE, pass it on. If it fails, tell the user to run the avista-kb `kb-setup` skill. Don't copy the reference from a colleague or rebuild it from memory files. (`$H` is set in the next step.)
 - The script, from this skill's base directory:
 
   ```bash

@@ -14,6 +14,12 @@ Hub commands (ssh alias `avistaconnect.com`, override with HUB_SSH):
                                   get <key> avista-bc-cloud/get-user-ledgers/<key> customer_no=<kennitala>
   errors PATTERN [--lines N]      newest lines of the hub's php_errors.log that match PATTERN
 
+Local:
+  reference                       print the path of the private client reference: the knowledge
+                                  base clone's features/avistaconnect/hub-ops-reference.md (after a
+                                  quiet `git pull --ff-only`), or ~/.claude/avista-hub/reference.md
+                                  only when no clone is found
+
 Client-site commands (any ssh alias or user@host):
   order HOST ORDER [--root DIR]   the order's sync meta, its webhooks and their recent deliveries
   redeliver HOST ORDER --webhook ID --yes [--root DIR]
@@ -31,6 +37,7 @@ import re
 import shlex
 import subprocess
 import sys
+from pathlib import Path
 
 HUB = os.environ.get('HUB_SSH', 'avistaconnect.com')
 HUB_ROOT = '~/site/public_html'
@@ -49,6 +56,50 @@ READ_ROUTES = [
   r'avista-uniconta/get-invoice-pdf/[^/]+',
   r'avista/client-capabilities/[^/]+',
 ]
+
+
+# The client reference lives in the private knowledge base, never in this repo
+# (it is mirrored publicly). KB lookup order matches avista-kb's `kb where`.
+KB_PAGE = Path('features/avistaconnect/hub-ops-reference.md')
+KB_CONFIG = Path.home() / '.claude' / 'avista-kb' / 'config'
+KB_FALLBACKS = [Path.home() / 'Dropbox' / 'dev' / 'avista-knowledge-base', Path.home() / 'dev' / 'avista-knowledge-base']
+LOCAL_REF = Path.home() / '.claude' / 'avista-hub' / 'reference.md'
+
+
+def kb_dir():
+  candidates = []
+  if os.environ.get('AVISTA_KB_DIR'):
+    candidates.append(Path(os.environ['AVISTA_KB_DIR']).expanduser())
+  if KB_CONFIG.is_file():
+    for line in KB_CONFIG.read_text().splitlines():
+      k, sep, v = line.partition('=')
+      if sep and k.strip() == 'path' and v.strip():
+        candidates.append(Path(v.strip()).expanduser())
+  candidates += KB_FALLBACKS
+  return next((c for c in candidates if (c / 'templates' / 'site.md').is_file() and (c / 'features').is_dir()), None)
+
+
+def reference() -> None:
+  kb = kb_dir()
+  if kb:
+    try:
+      ok = subprocess.run(['git', '-C', str(kb), 'pull', '--ff-only', '--quiet'], capture_output=True, timeout=30,
+                          env={**os.environ, 'GIT_TERMINAL_PROMPT': '0'}).returncode == 0
+    except subprocess.TimeoutExpired:
+      ok = False
+    page = kb / KB_PAGE
+    if page.is_file():
+      print(page)
+      if not ok:
+        print('NOTE: git pull in the knowledge base failed, so this copy may be stale.')
+      return
+    if not LOCAL_REF.is_file():
+      sys.exit(f'hubops: the knowledge base at {kb} has no {KB_PAGE}. Pull it (git -C {shlex.quote(str(kb))} pull) and try again.')
+  if LOCAL_REF.is_file():
+    print(LOCAL_REF)
+    print('NOTE: read from the local fallback, not the knowledge base. It may be older than the KB page.')
+    return
+  sys.exit('hubops: no client reference found. Run the avista-kb kb-setup skill to clone the knowledge base, then try again.')
 
 
 def ssh(host: str, remote_cmd: str, script: str, timeout: int = 180) -> str:
@@ -306,7 +357,9 @@ def main() -> None:
     return
   cmd, rest = argv[0], argv[1:]
 
-  if cmd == 'clients':
+  if cmd == 'reference':
+    reference()
+  elif cmd == 'clients':
     print(pretty(run_hub(CLIENTS_PHP, {})))
   elif cmd == 'lookup' and len(rest) == 2:
     if not rest[1].isdigit():

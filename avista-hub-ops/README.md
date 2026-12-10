@@ -27,4 +27,11 @@ redeliver HOST ORDER --webhook ID --yes [--root DIR]
 
 ## Private reference
 
-Client specifics live in `~/.claude/avista-hub/reference.md` on each machine (mode 600): client names, hub post ids, site hosts, header names, the alert channel and known open issues. **Never commit it here.** This repo is mirrored to a public repository for the marketplace.
+Client specifics (client names, hub post ids, site hosts, header names, the alert channel and known open issues) live in the private Avista knowledge base at `features/avistaconnect/hub-ops-reference.md`. **Never commit them here.** This repo is mirrored to a public repository for the marketplace.
+
+`hubops.py reference` finds the page, so nobody copies or links it by hand:
+
+1. It locates the knowledge base clone the way `kb where` does: `$AVISTA_KB_DIR`, then `path=` in `~/.claude/avista-kb/config`, then `~/Dropbox/dev/avista-knowledge-base`, then `~/dev/avista-knowledge-base`.
+2. It runs a quiet `git pull --ff-only` there and prints the page's path. A failed pull isn't fatal: it prints the path with a note that the copy may be stale.
+3. Only when no clone is found does it fall back to `~/.claude/avista-hub/reference.md`.
+4. When neither exists it exits non-zero and says to run the avista-kb `kb-setup` skill.
