@@ -9,6 +9,7 @@ Tools for operating safely on Avista WordPress sites where the working folder is
 | [`wp-prod-ssh-ops/`](skills/wp-prod-ssh-ops/) | Inspect-first / backup-before-change workflow for WP-over-SSH projects, with full WP Code Box 2 snippet install/update procedure (clone known-good row → `wp eval-file`), Hummingbird cache-clear, and Breakdance-theme-stub awareness. |
 | [`wpai-feed-import/`](skills/wpai-feed-import/) | Diagnose and fix WP All Import catalogue feeds from the hub: read-only status probe, symptom table, the stitch-first fix for the one-run-stale import, and the EasyCron two-job pattern. |
 | [`customer-login-triage/`](skills/customer-login-triage/) | Why a customer can't sign in: one read-only trace (account, mail events, sign-in requests) and a pattern table. Fixes route to the plugin repo; client replies to client-thread. |
+| [`wp-security-audit/`](skills/wp-security-audit/) | Read-only security pass over a production site with numbered, evidence-backed findings and a report in the shell repo. Fixes are separate approved steps. |
 | [`avista-wp-prod-ops-overview/`](skills/avista-wp-prod-ops-overview/) | Prints a summary of this plugin — what it's for, the skill, and the safety preconditions. Run `/avista-wp-prod-ops-overview` or ask "what does this plugin do?". |
 
 ## When this plugin gets used

@@ -1,7 +1,7 @@
 {
   "name": "avista-wp-prod-ops",
   "version": "0.3.3",
-  "description": "Operate safely on Avista WordPress sites whose code lives on production and is reached over SSH — inspect-first triage, mandatory git backup of DB-stored code, and WP Code Box 2 snippet install/update without the admin UI. Also diagnoses and fixes WP All Import catalogue feeds from the hub (one-run-stale imports, stuck imports, EasyCron wiring) with a read-only status probe, and traces why a customer can't sign in (account, mail, sign-in requests) read-only.",
+  "description": "Operate safely on Avista WordPress sites whose code lives on production and is reached over SSH — inspect-first triage, mandatory git backup of DB-stored code, and WP Code Box 2 snippet install/update without the admin UI. Also diagnoses and fixes WP All Import catalogue feeds from the hub (one-run-stale imports, stuck imports, EasyCron wiring) with a read-only status probe, and traces why a customer can't sign in (account, mail, sign-in requests) read-only, and runs a read-only security audit with evidence-backed findings.",
   "author": {
     "name": "Avista",
     "url": "https://avista.is"
