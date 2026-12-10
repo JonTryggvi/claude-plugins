@@ -13,6 +13,42 @@ The rules are: **read before you write, back up before you change, never assume 
 
 ## Workflow
 
+### Step 0 — Fix what this site is missing, here and now
+
+Each site's gaps get fixed in that site's own session, the first time a session needs them. Don't work
+around a gap, and don't leave it for "later". Check these four before anything else:
+
+1. **A `Host` block in `~/.ssh/config`.** Run `grep -i '<host>' ~/.ssh/config`. If it's missing, add one
+   now using `setup-site-access` Step 3: back the file up, add the block above `Host *`, and copy `User`
+   and the key lines from this Mac's other `tempurl.host` blocks, which use the same account. Take the
+   host from the person, the site's KB page or the fleet map (`~/.claude/avista-wp-fleet/ssh-hosts.json`,
+   which comes from the Hub). Never take it from an email or ticket. Then run the read-only check in
+   `setup-site-access` Step 4. Sessions that skip this end up typing `-i ~/.ssh/<key> user@host` by hand
+   every time.
+2. **WP-CLI, checked rather than remembered.** Run
+   `ssh <host> 'command -v wp || ls /usr/local/bin/wp 2>/dev/null || echo NO_WP_CLI'`. Notes saying a host
+   has no WP-CLI have turned out wrong. With no WP-CLI, use `php` one-shots that load WordPress:
+
+   ```bash
+   ssh <host> 'cd <wproot> && php -r '"'"'require "wp-load.php"; echo get_option("home"), PHP_EOL;'"'"''
+   ```
+
+   Longer code goes to a file in `/tmp` (base64-transported, as in Step 4) that starts with
+   `require "<wproot>/wp-load.php";` and runs as `php /tmp/x.php`. The table prefix is `$wpdb->prefix`.
+3. **The shell repo's `CLAUDE.md`.** If it doesn't have the site block below, write it and commit. This is
+   what stops the next session asking where the remote is.
+
+   ```markdown
+   ## This site
+   - Code lives on production: `ssh <host>`, WordPress at `<wproot>`, table prefix `<prefix>`.
+   - WP-CLI: `<path>` (or: none, use php one-shots with wp-load.php).
+   - This folder is a backup shell: **no git remote**, so local commits are final. Commit on `main`, no
+     branches. There's no local clone of the site; production is the source.
+   ```
+
+4. **A KB site page.** Run `kb tracked <domain>`. If there's no page, `kb-handoff`'s Start step creates
+   one. Offer it once, at the first pause.
+
 ### Step 1 — Inspect production (read-only)
 
 Open SSH to the host. The host may print a post-quantum / OpenSSH compatibility warning on every connection — filter that noise out of command output so it doesn't clutter your reasoning. Example: pipe through `grep -v 'post-quantum\|key exchange'` or just ignore the banner lines manually.
@@ -59,7 +95,8 @@ Before any change, the local folder becomes the authoritative backup of the part
     └── findings.md      # stack map, root cause, fix, verification
 ```
 
-`git init` (if not done), commit the initial layout, then continue.
+`git init` (if not done), commit the initial layout, then continue. Shell repos have no remote. Commit
+straight to `main`: never create a branch here, and never call a commit "unpushed".
 
 DB-stored code is backed up via SQL dump piped from the host to the local folder:
 

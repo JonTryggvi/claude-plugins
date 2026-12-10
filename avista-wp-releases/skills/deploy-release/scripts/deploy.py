@@ -86,7 +86,7 @@ def registry():
     for f in sorted((kb / "sites").glob("*.md")):
       fm = frontmatter(f.read_text())
       add(fm.get("ssh_host"), "kb", domain=fm.get("domain"), wp_root=fm.get("wp_root"),
-          home_url=fm.get("home_url"))
+          home_url=fm.get("home_url"), kb_home_url=fm.get("home_url"))
   if FLEET.exists():
     for r in json.loads(FLEET.read_text()):
       root = re.sub(r"^/home/[^/]+", "~", r.get("wp_root") or "")
@@ -102,6 +102,27 @@ def registry():
         if "*" not in h and ("tempurl.host" in h or h in sites):
           add(h, "ssh_config")
   return sites
+
+
+def heal_fleet_home(host, home):
+  """The fleet map is this Mac's own cache of the Hub. When a site answers with a different home URL
+  on the standard root, rewrite that one entry so the next run doesn't warn again. Local file only."""
+  if not home or not FLEET.exists():
+    return False
+  rows = json.loads(FLEET.read_text())
+  hit = [r for r in rows if r.get("ssh_host") == host and r.get("home_url") != home]
+  if not hit:
+    return False
+  backup = FLEET.with_name(FLEET.name + ".bak")
+  backup.write_bytes(FLEET.read_bytes())
+  os.chmod(backup, 0o600)
+  for r in hit:
+    r["home_url"] = home
+    r["domain"] = re.sub(r"^https?://(www\.)?|/.*$", "", home)
+  fd = os.open(FLEET, os.O_WRONLY | os.O_TRUNC)
+  with os.fdopen(fd, "w") as fh:
+    json.dump(rows, fh, indent=1, ensure_ascii=False)
+  return True
 
 
 def resolve(query):
@@ -291,7 +312,14 @@ def make_plan(args):
     got = re.sub(r"^https?://|/$", "", st.get("home") or "")
     entry["home"] = st.get("home")
     if want and got != want and site["wp_root"] == "~/site/public_html":
-      plan["warnings"].append(f"{q}: the site answers as {got}; the registry says {want} (stale home_url, standard wp_root)")
+      healed = heal_fleet_home(site["ssh_host"], st.get("home"))
+      kb_stale = site.get("kb_home_url") and re.sub(r"^https?://|/$", "", site["kb_home_url"]) != got
+      note = f"{q}: the site answers as {got}; the registry said {want} (standard wp_root)."
+      if healed:
+        note += " Fixed the fleet map's home_url and domain in place."
+      if kb_stale:
+        note += f" The KB page sites/{site.get('domain') or q}.md still says {want}: update it through kb-handoff."
+      plan["warnings"].append(note)
     elif want and got != want:
       plan["blockers"].append(f"{q}: wp_root {site['wp_root']} is a WordPress for {got or 'nothing'}, not {want}. "
                               "The registry is wrong for this site; fix its KB page or fleet map before deploying.")

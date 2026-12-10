@@ -40,6 +40,16 @@ type a host or `-i ~/.ssh/<key> user@host` by hand. `plan` also checks that the 
 answers for the site you meant: a non-standard `wp_root` that serves another domain blocks, a stale
 `home_url` on the standard root only warns.
 
+**Gaps are fixed in the run that finds them**, so the next session doesn't trip on them:
+
+- A stale fleet-map entry (the site answers on its live domain, the map still has a temporary one):
+  `plan` rewrites that entry's `home_url` and `domain` in place, keeping `ssh-hosts.json.bak`, and says
+  so. It's this Mac's own cache, so no approval is needed.
+- A stale KB page: `plan` names it. Update it with `kb-handoff` in this same session.
+- A site with no KB page: create it with `kb-handoff`'s Start step once the deploy is done.
+- A site that resolves nowhere: run `setup-site-access` for it now, with the host and user from the
+  person or the Hub, then plan again.
+
 ## Workflow
 
 1. **Plan.** Run `plan` with the sites and releases from the request. It downloads each release zip once
