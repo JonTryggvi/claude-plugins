@@ -8,6 +8,7 @@ Email for Claude in Avista's Gmail: drafts with links that stay real, written in
 |---|---|
 | `avista-mail-overview` | What the plugin does, setup, how to make it the default. |
 | `gmail-draft` | Create, update and reply-to Gmail drafts through the Gmail API instead of the connector. |
+| `client-thread` | Where a client stands in email: whose move each thread is, full thread reading, reply-all recipients with standing cc rules. |
 | `voice-profile` | Build or refresh your personal voice profile (`~/.claude/voice/profile.md`) from a sample of your own sent mail. |
 | `voice-write` | Draft and rewrite emails and messages in your voice from that profile; Gmail drafts go through `gmail-draft`. |
 
