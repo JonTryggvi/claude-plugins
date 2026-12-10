@@ -17,6 +17,7 @@ Present this overview to the user, then hand off to the skill when they're ready
 | Skill | What it does | When to use it |
 |---|---|---|
 | `wp-prod-ssh-ops` | Inspect-first / backup-before-change workflow for WP-over-SSH projects: full WP Code Box 2 snippet install/update (clone known-good row → `wp eval-file`), Hummingbird cache-clear, and Breakdance-theme-stub awareness. | Whenever the real site lives on prod over SSH and there's no meaningful local checkout. |
+| `wpai-feed-import` | Hub feed → stitcher snippet → WP All Import → EasyCron. A read-only status probe (`scripts/wpai_status.sh`), a symptom table (one-run-stale, stuck flags, hub timeouts, reconcile gate), the stitch-first fix and the EasyCron two-job pattern. | "The import didn't pick up the changes", "the import is stuck", "check the EasyCron jobs". |
 
 ## Safety preconditions (why this plugin exists)
 
