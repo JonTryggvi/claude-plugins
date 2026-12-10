@@ -52,6 +52,28 @@ Run these checks before touching anything. Bail if any fail.
   ```
 
   A `404` means no stable release exists yet, so treat `LATEST` as empty. Do **not** use `git describe --tags`. It returns the nearest tag of any kind, so after a beta it reports `v0.25.0-beta.2` as "the last release".
+- **Nothing shipped or in flight is left out** (normal release). Once `LATEST` is known:
+
+  ```bash
+  git merge-base --is-ancestor "$LATEST" HEAD || echo "HEAD does not contain $LATEST"
+  for t in $(git tag -l 'v*-beta.*'); do
+    [ "$(printf '%s\n%s\n' "$LATEST" "$t" | sort -V | tail -1)" = "$t" ] \
+      && ! git merge-base --is-ancestor "$t" HEAD && echo "beta not in HEAD: $t"
+  done
+  git branch -r --no-merged "origin/$BRANCH" --sort=-committerdate \
+    --format='%(committerdate:short) %(refname:short)' | head -10
+  ```
+
+  - `HEAD does not contain $LATEST` stops the release. The fixes in `LATEST` were cut from another branch and this release would drop them. Merge `LATEST` into `main` first.
+  - A beta above `LATEST` that `HEAD` doesn't contain is work this release leaves out. Ask whether it belongs before bumping. Promoting the wrong branch is how a v1.2.0 had to be recut on 2026-10-30.
+  - Unmerged branches newer than `LATEST`: list them in the Step 2 summary. Ask only when the user's description of the release covers their work. Don't block on them.
+- **Production drift**, when this request also asks to install the release. Before bumping, run `deploy-release`'s read-only plan against the current Latest for the sites the request names:
+
+  ```bash
+  python3 -I <deploy-release>/scripts/deploy.py plan --site <site> --release "$R@$LATEST"
+  ```
+
+  A drift warning means a site runs files that differ from its release, usually a hand edit made on production. Get that change into `BRANCH` before cutting the release, or the install wipes it.
 - **Read the updater's asset regexes** and record them. Step 6 tests the zip against them:
 
   ```bash
@@ -101,6 +123,8 @@ Semver guide:
 - **patch** (x.y.Z) — bug fixes, internal refactors, copy changes, asset updates.
 
 Show the user: the mode, current header, `LATEST`, proposed version, and a one-line summary of why. For a normal release, also tell them it will reach every Automate site within about a week (see [What marking a release Latest does](#what-marking-a-release-latest-does)).
+
+**Releasing is not installing.** Install on a site only when the request you are answering now names it ("and install it on <site>"). Never take the sites from memory, a handoff or an earlier request. Without such words, the release ends at Step 7 or 8.
 
 **STOP. Do not bump, commit, tag, or release until the user explicitly approves
 THIS release.** Being asked earlier to make the code change is NOT approval to
@@ -252,130 +276,18 @@ For a beta, only beta-channel sites (`AVISTA_UPDATE_CHANNEL` = `'beta'`) are off
 - On any site with the plugin installed, go to **Plugins → Installed Plugins**. The plugin row should show an "Update available" link within ~12 hours of the release (PUC throttles its check to ~12h). To force an immediate check, click the **"Check for updates" link PUC adds under the plugin row** — it carries the nonce PUC requires. Don't tell users to hand-type a URL: PUC v5's trigger is `?puc_check_for_updates=1&puc_slug=<slug>` *plus* a `check_admin_referer` nonce (not the old `?wppuc_update_check=1`), so a typed URL just fails the nonce check.
 - If the user wants to apply the update *now* (any site), the reliable path is force-installing the release zip — `gh release download … && wp plugin install <zip> --force`. See Step 9 for the full command. Note CLI `wp plugin update` is **not** dependable for GitHub-PUC plugins (PUC's CLI check is throttled and a forced check doesn't carry over to the update command). The admin "Update" button is also only best-effort — it can report "the plugin is at the latest version" even just after a check shows the update (see the Admin-UI note in Step 9 for the mechanism). The one *deterministic* path is `wp plugin install --force` (Step 9).
 
-### Step 9 — Deploy to production (optional)
+### Step 9 — Install on sites (only when this request asks)
 
-**Never run this step for a beta against production.** A beta goes to staging only, through the beta channel or through these same commands aimed at a staging site.
+**Never install a beta on production.** Run this step only when the request you are answering names the sites. Use **`deploy-release`**: it resolves each site from the knowledge base and the fleet map (never from memory filenames or a typed host), installs in dependency order with a backup and maintenance mode that always comes back off, purges the caches and checks each site afterwards.
 
-The release is built and PUC will pick it up on its next ~12-hour check. If the user wants to push the update to a production install *now*, this step walks through it — but only if production access is already saved in memory. **Do not invent an SSH connection or prompt the user to type one out** — the point of this step is to use connection details the user has already trusted to memory.
-
-**1. Check memory for a production SSH connection.**
-
-Look in the reachable memory stores for a file describing production access. Common locations and patterns:
-
-- Project-local memory directories: `<project>/memory/*.md`, `<project>/.claude/memory/*.md`, `<project>/docs/*.md`. Look for filenames containing `ssh`, `production`, `prod`, `live`, `deploy`, or section headings of the same names.
-- Cowork's auto-memory store (`~/Library/Application Support/Claude/local-agent-mode-sessions/<...>/spaces/<id>/memory/`) — same name patterns.
-
-If nothing matches, **skip this step silently**. Optionally tell the user once at the end: *"No production SSH found in memory. To enable one-step production deploys in future releases, save your SSH connection in project memory (`<project>/memory/production_ssh.md`)."*
-
-**2. Confirm with the user before doing anything.**
-
-If memory has matching content, surface it and ask:
-
-> Found production SSH in `<memory-file-path>`. The release v<NEW_VERSION> is now live on GitHub. Want me to push the update to production now?
-
-Wait for an explicit yes. A passive "sure" / "go ahead" counts; silence or "later" means skip.
-
-**3. Deploy by force-installing the release zip — this is the reliable CLI path.**
-
-Do **not** use `wp plugin update <dir>/<file>` for a GitHub-PUC plugin from CLI. It is unreliable: PUC's WP-CLI check (`WpCliCheckTrigger` → the throttled `maybeCheckForUpdates()`) usually reports "Plugin already updated", and — verified — even forcing a fresh check with `$checker->checkForUpdates()` in a separate `wp eval` process does **not** make the subsequent `wp plugin update` apply it (the forced result doesn't survive cross-process into what `wp plugin update` reads). Instead, download the release asset and force-install it. This relies on the zip's top-level folder matching the install directory — guaranteed by `setup-plugin-autoupdate`'s `__BUILD_DIR_NAME__`; if it mismatches, `--force` unpacks a stray copy instead of upgrading in place.
-
-`gh` must be authenticated locally to read the (often private) release asset. Run the download locally, scp it up, then force-install over SSH bracketed by maintenance mode:
-
-```
-gh release download v<NEW_VERSION> -R <owner>/<repo> -p '*.zip' -O /tmp/rv.zip
-scp /tmp/rv.zip <ssh-target>:/tmp/rv.zip
-ssh <ssh-target> "cd <wp-root> && wp maintenance-mode activate && wp plugin install /tmp/rv.zip --force && wp maintenance-mode deactivate && wp plugin get <plugin-directory> --field=version && rm -f /tmp/rv.zip"
+```bash
+python3 -I <deploy-release>/scripts/deploy.py plan  --site <site> --release "$R@v$V"
+python3 -I <deploy-release>/scripts/deploy.py apply --site <site> --release "$R@v$V" --yes   # after an explicit yes
 ```
 
-Concrete example (`avista-regluvordur`):
+Show the plan and wait for a yes for these sites and this version, then apply and report what `apply` returns. A site that `deploy.py` can't find needs `setup-site-access` and a KB site page, not a hand-typed SSH command. The cache caveats (Hummingbird critical CSS, the asset CDN, clean-URL checks) are in `deploy-release`.
 
-```
-gh release download v1.4.39 -R Avista/Avista-Regluvordur -p '*.zip' -O /tmp/rv.zip
-scp -i ~/.ssh/jont /tmp/rv.zip jontryggvi_ssh@regluvordur.tempurl.host:/tmp/rv.zip
-ssh -i ~/.ssh/jont jontryggvi_ssh@regluvordur.tempurl.host "cd ~/sites/regluvordur && wp maintenance-mode activate && wp plugin install /tmp/rv.zip --force && wp maintenance-mode deactivate && wp plugin get avista-regluvordur --field=version && rm -f /tmp/rv.zip"
-```
-
-`--force` overwrites the plugin directory in place; the plugin stays active and the version updates. Maintenance mode ensures no request hits half-swapped files. Afterward, confirm only `avista-<plugin>/` exists in the plugins dir (no stray `<repo>/` copy).
-
-**Admin-UI alternative (no SSH) — works, but best-effort, not guaranteed.** PUC's `admin_init` check primes the update in wp-admin within ~12h, or immediately via the "Check for updates" link on the Plugins page; the user then clicks Update. Be aware this can intermittently fail with **"the plugin is at the latest version"** *even right after a check shows the update available*. Mechanism (verified): PUC hooks the `update_plugins` transient on read and authoritatively rewrites the plugin's entry from its persisted `external_updates-<slug>` option — anything not in that stored state is stripped on the next read. So if a throttled, rate-limited, or momentarily asset-less GitHub response has nulled the stored `->update`, WordPress's apply step finds no pending update and bails. A forced "Check for updates" repopulates the stored state, but a later poll can null it again before the user clicks Update, and the interactive check's *display* does not guarantee the *persisted* state agrees at apply time. Treat the admin button as best-effort; `wp plugin install --force` (above) is the only *deterministic* path.
-
-**4. Purge caches — install first, purge second. Order matters.**
-
-`wp plugin install --force` swaps the files, but on hosts with stacked caches (WPMU DEV hosting is the verified case, 2026-07-16) the site keeps serving the OLD markup and OLD asset bundles to real visitors indefinitely. Three independent caches sit between the new files and the visitor, and the install clears none of them:
-
-1. **Hummingbird Asset Optimization bundles** — stored as `wphb_minify_group` posts with a per-URL mapping; clean URLs reuse the stored (stale) mapping.
-2. **Hummingbird critical/used CSS** — `wp-content/wphb-cache/critical-css/<domain>/*-used.css`.
-3. **The host's nginx FastCGI "Static Server Cache"** — sits IN FRONT of WordPress (`x-cache-enabled: true`, `x-cache: HIT`); invisible to WordPress.
-
-Run this AFTER the install succeeds and BEFORE verifying. **Clearing before the install rebuilds the OLD assets and the deploy still ships stale** — a real trap that cost a full debugging cycle:
-
-```
-ssh <ssh-target> "cd <wp-root> && wp eval '
-  // Hummingbird asset bundles + critical CSS, if HB is present.
-  if ( class_exists( \"\\Hummingbird\\Core\\Utils\" ) ) {
-    foreach ( [ \"page_cache\", \"minify\", \"critical_css\" ] as \$mod ) {
-      \$m = \\Hummingbird\\Core\\Utils::get_module( \$mod );
-      if ( ! is_object( \$m ) || ! method_exists( \$m, \"clear_cache\" ) ) { continue; }
-      // minify: pass false. HB 4.0 defaults reset_settings=true, which wipes the AO settings.
-      \$mod === \"minify\" ? \$m->clear_cache( false ) : \$m->clear_cache();
-    }
-  }
-  // Host edge cache. Platform-provided on WPMU DEV hosting only — always guard.
-  if ( function_exists( \"wpmudev_hosting_purge_static_cache\" ) ) {
-    wpmudev_hosting_purge_static_cache();
-    echo \"static cache purged\n\";
-  } else {
-    echo \"no wpmudev_hosting_purge_static_cache() — not WPMU DEV hosting, or platform changed\n\";
-  }
-'"
-```
-
-- **Always guard `wpmudev_hosting_purge_static_cache()` with `function_exists()`.** The function belongs to the hosting platform, not to any site — WPMU DEV defines it in a platform mu-plugin outside the site root (`/var/web/plugins/mu-plugins/misc-functions.php`). It issues an nginx `PURGE` to the site's own origin (127.0.0.1) and defaults to `/*` (purge everything, optional path argument). It does not exist off WPMU DEV hosting, and the platform can remove it — a bare call fatals the deploy. WPMU DEV's own Dashboard plugin calls it with exactly this guard.
-- **Never call the minify module's `clear_cache()` without `false`.** Hummingbird 4.0.0's signature is `clear_cache( $reset_settings = true, $reset_minify = true, $keep_collection = false )`: the bare call resets every Asset Optimization setting (`dont_minify`, `dont_combine`, `block`, `position`, `defer`, `inline`, `fonts`, `preload`, `async`) and empties the sources collection. That is a production settings change, not a cache clear — the 2026-11-03 ACMA deploys ran it four times on rmk and innbak. `clear_cache( false )` deletes the files only.
-- **The asset CDN keeps the old bundle.** HB names a combined bundle after its handles, not its contents, so a CSS release keeps the same bundle URL, and the WPMU DEV asset CDN (`*.assetcdn.net`) keeps serving the old file under it (`cdn-cache: HIT`) — the page then renders new markup with old CSS (rmk, 2026-11-03). There is no CDN purge to call from `wp eval`. The reliable clear is Hummingbird admin → **Asset Optimization → clear cache**. When verifying, fetch the bundle URL the page actually links and check its contents; some sites print `<link href='…'>` with single quotes, so grep for both quote styles — match `href=["']`, not `href="`.
-- **Caveat (verified twice):** calling `clear_cache()` on the HB modules via `wp eval` reports success but does NOT delete the critical-CSS `*-used.css` files (some observed 3 months old afterward). Only Hummingbird's admin **Asset Optimization → clear cache** actually regenerated the bundles. After a CSS-affecting deploy, tell the user to clear Asset Optimization from the HB admin as well — do not promise the `wp eval` clear is sufficient.
-
-**5. Verify the update — on disk AND on the front end.**
-
-```
-ssh <ssh-target> "wp plugin list --status=active --name=<plugin-directory> --field=version"
-```
-
-The output should show the new version — but this only proves the files on disk. It cannot detect an edge cache still serving stale HTML to real visitors (the exact failure the purge above exists for; the disk check reported success while every visitor got the previous release). Also check the front end:
-
-```
-curl -skI "https://<site>/" | grep -i '^x-cache'   # expect MISS after a purge, not HIT
-curl -sk  "https://<site>/" | grep -o "ver=[0-9.]*" | head   # expect the new version
-```
-
-**Verify on a CLEAN URL, never with a cache-buster.** Query-string URLs BYPASS the nginx static cache (`x-cache: BYPASS`, reason "Arguments found"), so a `?nocache=123` request renders fresh and looks correct while real traffic is still being served stale HTML. Checking `?nocache=` produced a false "fixed" verdict twice in one session.
-
-If maintenance mode was toggled during the update, confirm it's off:
-
-```
-ssh <ssh-target> "wp maintenance-mode is-active"
-```
-
-Should return "Maintenance mode is not active."
-
-**6. Report.**
-
-Tell the user the new version is live on production, the verify commands' output, and the URL of the site if known. If anything in steps 3–5 failed, surface the error verbatim and stop — don't try to debug or rollback automatically.
-
-The release flow ends here. What the user does next — keep working on `main`, pull the new tag locally, branch off for the next piece of work — is up to them and outside this skill's scope.
-
-## Beta mode
-
-A beta is how feature work reaches staging servers without reaching production. The updater side is explained in `setup-plugin-autoupdate` → `references/conventions.md` → "Update channels". In short:
-
-- **Who gets it.** Only sites whose `wp-config.php` has `define( 'AVISTA_UPDATE_CHANNEL', 'beta' );`, and only from plugin versions that carry the channel code. Every other site stays on Latest. Opt-in is explicit and never inferred from the environment or the domain.
-- **Version and tag.** `vX.Y.Z-beta.N` (Step 2). The header carries the same `X.Y.Z-beta.N`. The asset is `<asset-slug>-vX.Y.Z-beta.N.zip`, which the stable regex refuses.
-- **Branch.** A beta is cut from the branch that holds the work: a feature branch pushed to `origin`, or `main`. Step 5's `--target <sha>` tags exactly that commit, and the release workflow runs from it. Feature branches are never exposed to the updater directly. A branch strategy would serve GitHub's source zip without `vendor/`, which is why the updater only ever reads releases.
-- **Release.** Steps 1–6 as normal, with `--prerelease --latest=false`. Step 7 checks that `/releases/latest` is unchanged, and the beta is never marked Latest.
-- **Version ordering.** A beta site on `0.25.0-beta.1` is not offered a stable `0.24.2`, because it is lower. It moves on only at `0.25.0` or a later beta. A stable hotfix published *after* a beta hides that beta from beta-channel sites still on stable, until the next beta is cut.
-- **One channel, not one per feature.** If branch A ships `0.26.0-beta.1` and branch B ships `0.26.0-beta.2`, every beta site moves to B, and A's work is gone from those sites unless B contains it. Merge parallel features into one branch before cutting betas, or take turns.
-- **Promotion.** When the branch merges to `main`, the header arrives as `X.Y.Z-beta.N`. The next normal release proposes `X.Y.Z` (Step 2) and strips the suffix (Step 3).
-- **Leaving the channel, and WPMU DEV staging pushes.** Removing the constant does not downgrade a site. A WPMU DEV staging → production push may copy `wp-config.php`, constant included; WPMU DEV's docs don't say either way. After such a push, `wp config get AVISTA_UPDATE_CHANNEL` on production must fail. The steps for both are in the conventions doc.
+The release flow ends here.
 
 ## Rollback
 
