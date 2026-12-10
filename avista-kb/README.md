@@ -15,6 +15,7 @@ tracking, and keeps the handoff current.
 | `kb-setup` | One-dialog setup: clone location, how handoffs are shared (pull request, push, or local), and an optional rules-file section. Clones, configures and checks that the hooks run. Re-run it, or say *change how handoffs are shared*, to change a choice. |
 | `kb-handoff` | Tracks a feature from the start of the work. One picker offers to track it as a draft, the handoff is updated quietly at each session end and shared as chosen in setup, and a second picker marks it active when finished. Covers repos (plugins, themes, tools) and SSH work on sites. Scans for secrets before committing. |
 | `kb-pickup` | Cold-start briefing for a feature, repo or site: where the code is (repo, laptop, server-only), how to reach it, state, next steps, and what the knowledge base is missing. Optionally confirms paths over SSH or `gh`, read-only. |
+| `handoff-prompt` | Briefs another session, usually in a different repo: why, repo state checked with git/gh, what to read first, steps, constraints, ActiveCollab time and a done-when. Starts that session in its own folder, sends it to an existing one, or gives one fenced block to paste. |
 | `kb-private` | Marks the current session private, so the plugin takes no further action in it: no pickers, no handoff updates, no reminders. Lasts for the session, including after compaction and resume. *Track this session again* undoes it. |
 | `avista-kb-overview` | What the knowledge base is and which skill to use. |
 

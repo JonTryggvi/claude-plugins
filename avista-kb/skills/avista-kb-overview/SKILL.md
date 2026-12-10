@@ -22,6 +22,7 @@ One dialog, and Claude does the rest.
 | `kb-setup` | First-time setup in one dialog, and changing a choice later (*change how handoffs are shared*). |
 | `kb-handoff` | Tracks a feature from the start. One picker explains the knowledge base and offers to track the work as a **draft**. After that it updates the handoff at the end of each session without asking, and a second picker marks the feature **active** when it's finished. Works for repos (plugins, themes, tools) and for SSH work on sites. Shares the handoff as you chose in setup: pull request, push, or local. |
 | `kb-pickup` | "Pick up <feature>", "where does X live", "brief me on <site or repo>". Reads the pages and gives a cold-start briefing that flags drafts. Read-only. |
+| `handoff-prompt` | "Write me a prompt for that", "a prompt I can take to the right project", "handoff prompt for the next session". Writes the brief in one shape (why, where things stand, read first, what to do, constraints, time, done when) and starts the session in that repo's folder, or gives it as one paste-ready block. |
 | `kb-private` | "Make this session private": the plugin takes no further action in this session (no pickers, no handoff updates, no reminders). "Track this session again" undoes it. |
 | `avista-kb-overview` | This page. |
 
