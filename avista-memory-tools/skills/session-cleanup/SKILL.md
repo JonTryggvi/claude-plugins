@@ -23,7 +23,7 @@ python3 -I "${CLAUDE_SKILL_DIR}/scripts/session_candidates.py" <saved file> --fo
 
 - `--folder` is the session's working folder, usually the project root. Sessions in its worktrees
   (`.claude/worktrees/…`) count too.
-- `--group` picks a sidebar group instead, when the user means a group ("the ison sessions").
+- `--group` picks a sidebar group instead, when the user means a group ("the sessions in that group").
 - `--merged-only` keeps it to sessions whose PR is merged or closed.
 
 A **candidate** has nothing waiting on it and either a merged or closed PR, or no activity for `--days`.
