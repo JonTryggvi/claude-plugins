@@ -23,6 +23,14 @@ Commands:
          [--reply-to MESSAGE_ID] [--signature]
   update DRAFT_ID  (same options as create; replaces the draft's content)
   check DRAFT_ID                         exit 1 if any google.com/url? link is in it
+  status [--draft DRAFT_ID] [--thread THREAD_ID] [--message MESSAGE_ID]
+                                         does the draft still exist, was it sent, what else is in the thread
+
+Guards (so a sent draft is never mistaken for a pending one):
+  update  exits 4 (DRAFT_GONE) when the draft no longer exists - the user sent or
+          deleted it. Write a follow-up with `create --reply-to <lastSent id>` instead.
+  create --reply-to  exits 5 (THREAD_HAS_DRAFT) when the thread already holds a
+          draft. Update that draft instead; --allow-second overrides.
 
 Body text can also come from stdin with --body-file -.
 Output is JSON: draft id, message id, thread id, Gmail URL, wrapped-link count.
@@ -205,6 +213,68 @@ def access_token() -> str:
     sys.exit(REAUTH_EXIT)
 
 
+DRAFT_GONE_EXIT = 4
+THREAD_HAS_DRAFT_EXIT = 5
+
+
+def api_or_none(method: str, path: str, token: str) -> dict:
+  """Like api(), but a 404 returns None instead of exiting."""
+  req = urllib.request.Request(API + path, method=method, headers={'Authorization': f'Bearer {token}'})
+  try:
+    with urllib.request.urlopen(req) as resp:
+      return json.load(resp)
+  except urllib.error.HTTPError as err:
+    if err.code == 404:
+      return None
+    sys.exit(f'Gmail API {method} {path} -> {err.code}: {err.read().decode(errors="replace")[:400]}')
+
+
+def thread_state(token: str, thread_id: str) -> dict:
+  """Sent messages, drafts and the newest message in a thread. Metadata only, no bodies."""
+  thread = api_or_none('GET', f'/threads/{thread_id}?format=metadata'
+                       '&metadataHeaders=Date&metadataHeaders=From&metadataHeaders=Subject', token)
+  if thread is None:
+    return {'threadId': thread_id, 'found': False}
+  messages = []
+  for m in thread.get('messages', []):
+    headers = {h['name'].lower(): h['value'] for h in m.get('payload', {}).get('headers', [])}
+    labels = m.get('labelIds', [])
+    messages.append({
+      'id': m['id'],
+      'date': headers.get('date', ''),
+      'internalDate': int(m.get('internalDate', 0)),
+      'from': headers.get('from', ''),
+      'sent': 'SENT' in labels,
+      'draft': 'DRAFT' in labels,
+    })
+  messages.sort(key=lambda m: m['internalDate'])
+  sent = [m for m in messages if m['sent'] and not m['draft']]
+  real = [m for m in messages if not m['draft']]
+  drafts_by_message = {}
+  if any(m['draft'] for m in messages):
+    page = None
+    while True:
+      listing = api('GET', '/drafts?maxResults=500' + (f'&pageToken={page}' if page else ''), token)
+      for d in listing.get('drafts', []):
+        if d['message'].get('threadId') == thread_id:
+          drafts_by_message[d['message']['id']] = d['id']
+      page = listing.get('nextPageToken')
+      if not page:
+        break
+  strip = lambda m: {k: m[k] for k in ('id', 'date', 'from')}
+  return {
+    'threadId': thread_id,
+    'found': True,
+    'subject': next((h['value'] for h in thread['messages'][0].get('payload', {}).get('headers', [])
+                     if h['name'].lower() == 'subject'), ''),
+    'messages': len(real),
+    'lastMessage': strip(real[-1]) if real else None,
+    'lastMessageIsOurs': bool(real) and real[-1]['sent'],
+    'lastSent': strip(sent[-1]) if sent else None,
+    'drafts': [{'draftId': drafts_by_message.get(m['id']), 'messageId': m['id']} for m in messages if m['draft']],
+  }
+
+
 def api(method: str, path: str, token: str, body: dict = None) -> dict:
   data = json.dumps(body).encode() if body is not None else None
   req = urllib.request.Request(API + path, data=data, method=method, headers={
@@ -307,6 +377,14 @@ def report(token: str, draft: dict) -> None:
 
 def cmd_create(args) -> None:
   token = access_token()
+  if args.reply_to and not args.allow_second:
+    ctx = reply_context(token, args.reply_to)
+    state = thread_state(token, ctx['threadId'])
+    if state.get('drafts'):
+      print(json.dumps({'error': 'THREAD_HAS_DRAFT', **state}, indent=2))
+      print('THREAD_HAS_DRAFT: this thread already holds a draft. Update it (update <draftId>) instead of '
+            'creating a second one; pass --allow-second only if the user wants two.', file=sys.stderr)
+      sys.exit(THREAD_HAS_DRAFT_EXIT)
   raw, thread_id = build_raw(args, token)
   message = {'raw': raw}
   if thread_id:
@@ -316,6 +394,14 @@ def cmd_create(args) -> None:
 
 def cmd_update(args) -> None:
   token = access_token()
+  if api_or_none('GET', f'/drafts/{args.draft_id}?format=minimal', token) is None:
+    out = {'error': 'DRAFT_GONE', 'draftId': args.draft_id}
+    if args.reply_to:
+      out.update(thread_state(token, reply_context(token, args.reply_to)['threadId']))
+    print(json.dumps(out, indent=2))
+    print('DRAFT_GONE: the draft no longer exists, so the user has sent or deleted it. Do not recreate it. '
+          'Check the thread (status --thread) and write a follow-up reply to the last sent message.', file=sys.stderr)
+    sys.exit(DRAFT_GONE_EXIT)
   raw, thread_id = build_raw(args, token)
   message = {'raw': raw}
   if thread_id:
@@ -329,6 +415,28 @@ def cmd_check(args) -> None:
   print(json.dumps({'draftId': args.draft_id, 'wrappedLinks': wrapped}))
   if wrapped:
     sys.exit(1)
+
+
+def cmd_status(args) -> None:
+  if not (args.draft or args.thread or args.message):
+    sys.exit('status needs --draft, --thread or --message.')
+  token = access_token()
+  out = {}
+  thread_id = args.thread
+  if args.draft:
+    draft = api_or_none('GET', f'/drafts/{args.draft}?format=minimal', token)
+    out['draftId'] = args.draft
+    out['draftExists'] = draft is not None
+    if draft and not thread_id:
+      thread_id = draft['message'].get('threadId')
+  if args.message and not thread_id:
+    msg = api_or_none('GET', f'/messages/{args.message}?format=minimal', token)
+    if msg is None:
+      sys.exit(f'message {args.message} not found')
+    thread_id = msg['threadId']
+  if thread_id:
+    out.update(thread_state(token, thread_id))
+  print(json.dumps(out, indent=2))
 
 
 def main() -> None:
@@ -348,6 +456,8 @@ def main() -> None:
 
   p_create = sub.add_parser('create')
   compose_opts(p_create)
+  p_create.add_argument('--allow-second', action='store_true',
+                        help='create even when the thread already holds a draft')
   p_create.set_defaults(func=cmd_create)
 
   p_update = sub.add_parser('update')
@@ -358,6 +468,12 @@ def main() -> None:
   p_check = sub.add_parser('check')
   p_check.add_argument('draft_id')
   p_check.set_defaults(func=cmd_check)
+
+  p_status = sub.add_parser('status')
+  p_status.add_argument('--draft')
+  p_status.add_argument('--thread')
+  p_status.add_argument('--message', help='any message id in the thread, e.g. from get_thread')
+  p_status.set_defaults(func=cmd_status)
 
   args = parser.parse_args()
   args.func(args)
