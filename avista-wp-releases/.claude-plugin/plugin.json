@@ -1,6 +1,6 @@
 {
   "name": "avista-wp-releases",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Avista's WordPress release pipeline for plugins and themes — scaffold GitHub Releases + plugin-update-checker (PUC v5) auto-updates into a project, ship new versions through that pipeline, and install released versions on named client sites with backups, dependency order and per-site checks. A read-only suite-status table shows every plugin's latest release, beta, unreleased commits, open PRs and loose branches. Machine onboarding (Homebrew, shell config, SSH keys, gh multi-account auth) moved to the avista-dev-machine plugin.",
   "author": {
     "name": "Avista",
